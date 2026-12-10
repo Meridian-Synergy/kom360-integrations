@@ -1,0 +1,15 @@
+{
+  "url": "/v1/organisations/{{connection.organisationId}}/stats/posts",
+  "method": "GET",
+  "qs": {
+    "from": "{{formatDate(parameters.from; \"YYYY-MM-DDTHH:mm:ss[Z]\"; \"UTC\")}}",
+    "to": "{{formatDate(parameters.to; \"YYYY-MM-DDTHH:mm:ss[Z]\"; \"UTC\")}}",
+    "sort": "{{ifempty(parameters.sort; \"views\")}}",
+    "limit": "{{ifempty(parameters.limit; 50)}}"
+  },
+  "response": {
+    "iterate": "{{body.posts}}",
+    "output": "{{item}}",
+    "limit": "{{parameters.limit}}"
+  }
+}

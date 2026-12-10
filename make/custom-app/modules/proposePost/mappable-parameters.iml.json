@@ -1,0 +1,84 @@
+[
+  {
+    "name": "title",
+    "type": "text",
+    "label": "Title",
+    "required": true,
+    "validate": {
+      "max": 200
+    }
+  },
+  {
+    "name": "variants",
+    "type": "array",
+    "label": "Variants",
+    "required": true,
+    "help": "One variant per social account. Leave the time empty: the post is approved and planned by a person in the Kom360 App.",
+    "spec": {
+      "type": "collection",
+      "spec": [
+        {
+          "name": "social_account_id",
+          "type": "select",
+          "label": "Social account",
+          "required": true,
+          "options": "rpc://listSocialAccounts"
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "label": "Text",
+          "required": true,
+          "multiline": true
+        },
+        {
+          "name": "format",
+          "type": "select",
+          "label": "Format",
+          "default": "text",
+          "options": [
+            {
+              "label": "Text",
+              "value": "text"
+            },
+            {
+              "label": "Image",
+              "value": "image"
+            },
+            {
+              "label": "Carousel",
+              "value": "carousel"
+            },
+            {
+              "label": "PDF carousel",
+              "value": "carousel_pdf"
+            },
+            {
+              "label": "Short video",
+              "value": "short"
+            },
+            {
+              "label": "Reel",
+              "value": "reel"
+            },
+            {
+              "label": "Poll",
+              "value": "poll"
+            }
+          ]
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "label": "Note for the reviewer"
+        }
+      ]
+    }
+  },
+  {
+    "name": "sourceUrl",
+    "type": "url",
+    "label": "Source URL",
+    "required": false
+  }
+]

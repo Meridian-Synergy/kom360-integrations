@@ -1,0 +1,55 @@
+[
+  {
+    "name": "from",
+    "type": "date",
+    "label": "From",
+    "required": true
+  },
+  {
+    "name": "to",
+    "type": "date",
+    "label": "To (excluded)",
+    "required": true
+  },
+  {
+    "name": "sort",
+    "type": "select",
+    "label": "Rank by",
+    "options": [
+      {
+        "label": "views",
+        "value": "views"
+      },
+      {
+        "label": "reactions",
+        "value": "reactions"
+      },
+      {
+        "label": "comments",
+        "value": "comments"
+      },
+      {
+        "label": "shares",
+        "value": "shares"
+      },
+      {
+        "label": "clicks",
+        "value": "clicks"
+      },
+      {
+        "label": "engagement",
+        "value": "engagement"
+      }
+    ]
+  },
+  {
+    "name": "limit",
+    "type": "uinteger",
+    "label": "Limit",
+    "default": 50,
+    "required": true,
+    "validate": {
+      "max": 500
+    }
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "noEmit": true,
+    "types": [],
+    "typeRoots": [
+      "./node_modules/@types"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@activepieces/pieces-framework": [
+        "./shim/pieces-framework.ts"
+      ],
+      "@activepieces/pieces-common": [
+        "./node_modules/@activepieces/pieces-common/src/index"
+      ]
+    }
+  },
+  "include": [
+    "../kom360/src/**/*.ts",
+    "shim/*.ts"
+  ]
+}

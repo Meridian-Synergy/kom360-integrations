@@ -1,0 +1,11 @@
+{
+  "name": "kom360",
+  "label": "Kom360",
+  "description": "The memory of your community management, open to AI: post proposals with human approval, targets, statistics.",
+  "theme": "#0E8C84",
+  "language": "en",
+  "audience": "global",
+  "countries": null,
+  "homepage": "https://kom360.com",
+  "apiDocs": "https://api.kom360.com/docs"
+}

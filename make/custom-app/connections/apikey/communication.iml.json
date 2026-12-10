@@ -1,0 +1,25 @@
+{
+  "url": "https://api.kom360.com/v1/organisations",
+  "method": "GET",
+  "headers": {
+    "Authorization": "Bearer {{parameters.apiKey}}"
+  },
+  "response": {
+    "valid": "{{statusCode === 200}}",
+    "error": {
+      "message": "[{{statusCode}}] {{body.error.message}}"
+    },
+    "data": {
+      "organisationId": "{{body.organisations[1].id}}"
+    },
+    "metadata": {
+      "type": "text",
+      "value": "{{body.organisations[1].name}}"
+    }
+  },
+  "log": {
+    "sanitize": [
+      "request.headers.authorization"
+    ]
+  }
+}

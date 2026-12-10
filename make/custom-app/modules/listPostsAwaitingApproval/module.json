@@ -1,0 +1,6 @@
+{
+  "type": "search",
+  "label": "List posts awaiting approval",
+  "description": "Posts with at least one variant waiting for a human decision (proposed or revised). Key right: read.",
+  "connection": "apikey"
+}

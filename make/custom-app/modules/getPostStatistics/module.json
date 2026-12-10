@@ -1,0 +1,6 @@
+{
+  "type": "search",
+  "label": "Get post statistics",
+  "description": "Posts published over a period with their latest recorded metrics, ranked. A metric never measured stays empty. Key right: read.",
+  "connection": "apikey"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "kom360-piece-typecheck",
+  "private": true,
+  "description": "Type-checks ../kom360 outside the Activepieces monorepo, against the framework published on npm.",
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "devDependencies": {
+    "@activepieces/pieces-common": "0.12.5",
+    "@activepieces/pieces-framework": "0.32.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "baseUrl": "https://api.kom360.com",
+  "headers": {
+    "Authorization": "Bearer {{connection.apiKey}}",
+    "Accept-Language": "en"
+  },
+  "response": {
+    "error": {
+      "message": "[{{statusCode}}] {{body.error.code}}: {{body.error.message}}"
+    }
+  },
+  "log": {
+    "sanitize": [
+      "request.headers.authorization"
+    ]
+  }
+}

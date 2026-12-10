@@ -1,0 +1,246 @@
+{
+  "name": "Kom360: propose a post from an RSS feed",
+  "nodes": [
+    {
+      "id": "f7cec16e-fae4-4cf1-a891-3e2dcdf2de3e",
+      "parameters": {
+        "content": "## Kom360: propose a post from an RSS feed\n### How it works\n1. Watches your RSS feed (blog, news page, tender watch).\n2. For each new article, builds a **post proposal**: one variant per chosen social account, with the title and link as a starting text.\n3. Sends it to Kom360. The post arrives **to review**: a person approves it, asks for changes or rejects it in the App.\n\nThe proposal has no planned time, so it can never leave without approval. This workflow publishes nothing.\n\n### Setup\n1. In the Kom360 App, **AI instances**: create a key with the `read` and `posts` rights. It is shown once.\n2. In n8n, create a **Header Auth** credential named `Kom360 API key`: name `Authorization`, value `Bearer ` followed by your key. Select it in every Kom360 node.\n3. **RSS Feed Trigger**: your feed URL.\n4. **Settings**: `account_handles`, your Kom360 social account handles separated by commas (without @).\n5. Activate the workflow.\n\n### Customization\n- Change `format` or the text built in **Build post proposals**.\n- The same article always gets the same slug: proposing it twice is refused by Kom360 (409), never duplicated.\n",
+        "height": 1000,
+        "width": 620
+      },
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        -400
+      ]
+    },
+    {
+      "id": "dda17dcc-c393-436e-ac77-2ff520cd2f71",
+      "parameters": {
+        "content": "## Version française\nChaque nouvel article de votre flux RSS devient une **proposition de post** dans Kom360, avec une variante par compte choisi. Le post arrive **à relire** : une personne le valide, demande une correction ou le refuse dans l'App. Sans heure prévue, il ne peut jamais partir sans validation.\n\n### Configuration\n1. Dans l'App Kom360, **Instances d'IA** : créez une clé avec les droits `read` et `posts` (elle ne s'affiche qu'une fois).\n2. Dans n8n, créez une credential **Header Auth** nommée `Kom360 API key` : nom `Authorization`, valeur `Bearer ` suivi de votre clé. Choisissez-la dans chaque nœud Kom360.\n3. **RSS Feed Trigger** : l'adresse de votre flux.\n4. **Settings** : `account_handles`, vos comptes Kom360 séparés par des virgules (sans @).\n5. Activez le workflow.\n",
+        "height": 620,
+        "width": 620,
+        "color": 5
+      },
+      "name": "Version française",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        640
+      ]
+    },
+    {
+      "id": "7bbead82-fb9d-4c44-a21e-f7cd46bdea71",
+      "parameters": {
+        "content": "Edit `account_handles` here: the Kom360 accounts that get a variant.\n",
+        "height": 160,
+        "width": 300,
+        "color": 7
+      },
+      "name": "Note: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        300,
+        -200
+      ]
+    },
+    {
+      "id": "bbdb11b1-b74b-41e9-a9f9-acd5a120aabc",
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://example.org/feed.xml"
+      },
+      "name": "RSS Feed Trigger",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        0
+      ]
+    },
+    {
+      "id": "56af34fa-94a1-4870-a042-73f3e0b02fa0",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1f3c0de-0000-4000-a000-000000000001",
+              "name": "account_handles",
+              "value": "atelier.exemple",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "id": "61cda208-d4a0-4684-ab28-2ce8b2356576",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.kom360.com/v1/organisations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "name": "Kom360: get organisation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "id": "8a7d8e06-bb08-45ac-ac3d-bf6412029b88",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.kom360.com/v1/organisations/{{ $('Kom360: get organisation').first().json.organisations[0].id }}/social-accounts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "name": "Kom360: social accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "id": "1956a715-8b06-47f2-ad90-e3383e529e45",
+      "parameters": {
+        "jsCode": "// One post proposal per new feed item, one variant per chosen account.\nconst settings = $('Settings').first().json;\nconst wanted = String(settings.account_handles || '').split(',').map(h => h.trim().replace(/^@/, '').toLowerCase()).filter(Boolean);\nconst accounts = $('Kom360: social accounts').first().json.social_accounts\n  .filter(a => a.state !== 'archived' && wanted.includes(String(a.handle).replace(/^@/, '').toLowerCase()));\nif (accounts.length === 0) {\n  throw new Error('No Kom360 social account matches account_handles in Settings: ' + wanted.join(', '));\n}\n// Short stable hash of the link: same article, same slug and same idempotency key.\nconst hash = s => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };\nconst out = [];\nfor (const item of $('RSS Feed Trigger').all()) {\n  const a = item.json;\n  const link = a.link || a.guid;\n  if (!link) continue;\n  const title = String(a.title || link).trim().slice(0, 200);\n  const id = hash(link);\n  out.push({ json: {\n    idempotency_key: 'rss-post-' + id,\n    body: {\n      title,\n      slug: 'rss-' + id,\n      type: 'share',\n      source_url: link,\n      variants: accounts.map(acc => ({\n        social_account_id: acc.id,\n        format: 'text',\n        text: title + '\\n\\n' + link,\n        note: 'Proposed from the RSS feed. Edit before approving.',\n      })),\n    },\n  } });\n}\nreturn out;\n"
+      },
+      "name": "Build post proposals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        0
+      ]
+    },
+    {
+      "id": "c7475fe9-e383-481f-aec6-ceca9c7bf3e1",
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.kom360.com/v1/organisations/{{ $('Kom360: get organisation').first().json.organisations[0].id }}/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Kom360: propose the post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "RSS Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Kom360: get organisation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kom360: get organisation": {
+      "main": [
+        [
+          {
+            "node": "Kom360: social accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kom360: social accounts": {
+      "main": [
+        [
+          {
+            "node": "Build post proposals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build post proposals": {
+      "main": [
+        [
+          {
+            "node": "Kom360: propose the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

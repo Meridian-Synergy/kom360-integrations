@@ -1,0 +1,14 @@
+{
+  "name": "kom360-integrations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kom360 integrations: n8n templates, Make blueprint and custom app, Activepieces piece.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "openapi:refresh": "node scripts/refresh-openapi.mjs",
+    "sync:web": "node scripts/sync-web.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

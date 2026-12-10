@@ -1,0 +1,27 @@
+[
+  {
+    "name": "rank",
+    "type": "uinteger",
+    "label": "Rank"
+  },
+  {
+    "name": "title",
+    "type": "text",
+    "label": "Title"
+  },
+  {
+    "name": "published_at",
+    "type": "date",
+    "label": "Published at"
+  },
+  {
+    "name": "published_url",
+    "type": "url",
+    "label": "Published URL"
+  },
+  {
+    "name": "metrics",
+    "type": "collection",
+    "label": "Metrics"
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "type": "universal",
+  "subtype": "rest",
+  "label": "Make an API call",
+  "description": "Any call of the Kom360 public API (https://api.kom360.com/docs), within the rights of your key. Writes need an Idempotency-Key header.",
+  "connection": "apikey"
+}

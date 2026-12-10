@@ -1,0 +1,18 @@
+{
+  "url": "/v1/organisations/{{connection.organisationId}}/posts",
+  "method": "GET",
+  "qs": {
+    "status": "proposed,revised",
+    "limit": "{{ifempty(parameters.limit; 100)}}"
+  },
+  "response": {
+    "iterate": "{{body.posts}}",
+    "output": {
+      "id": "{{item.id}}",
+      "title": "{{item.title}}",
+      "url": "https://app.kom360.com/posts/{{item.id}}",
+      "variants": "{{item.variants}}"
+    },
+    "limit": "{{parameters.limit}}"
+  }
+}

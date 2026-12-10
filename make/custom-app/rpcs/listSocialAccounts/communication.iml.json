@@ -1,0 +1,14 @@
+{
+  "url": "/v1/organisations/{{connection.organisationId}}/social-accounts",
+  "method": "GET",
+  "qs": {
+    "limit": "500"
+  },
+  "response": {
+    "iterate": "{{body.social_accounts}}",
+    "output": {
+      "label": "{{item.network}} @{{item.handle}}",
+      "value": "{{item.id}}"
+    }
+  }
+}

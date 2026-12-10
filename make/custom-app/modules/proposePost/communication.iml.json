@@ -1,0 +1,15 @@
+{
+  "url": "/v1/organisations/{{connection.organisationId}}/posts",
+  "method": "POST",
+  "headers": {
+    "Idempotency-Key": "{{uuid}}"
+  },
+  "body": {
+    "title": "{{parameters.title}}",
+    "source_url": "{{ifempty(parameters.sourceUrl; null)}}",
+    "variants": "{{parameters.variants}}"
+  },
+  "response": {
+    "output": "{{body}}"
+  }
+}

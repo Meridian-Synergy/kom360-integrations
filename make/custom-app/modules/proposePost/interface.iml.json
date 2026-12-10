@@ -1,0 +1,22 @@
+[
+  {
+    "name": "id",
+    "type": "text",
+    "label": "Post ID"
+  },
+  {
+    "name": "title",
+    "type": "text",
+    "label": "Title"
+  },
+  {
+    "name": "variants",
+    "type": "array",
+    "label": "Variants"
+  },
+  {
+    "name": "scheduled_at_adjusted",
+    "type": "array",
+    "label": "Adjusted times"
+  }
+]

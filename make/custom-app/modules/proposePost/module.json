@@ -1,0 +1,6 @@
+{
+  "type": "action",
+  "label": "Propose a post",
+  "description": "Sends a post proposal, one variant per social account. It arrives to review in the Kom360 App; without a planned time it never leaves without approval. Key right: posts.",
+  "connection": "apikey"
+}

@@ -1,0 +1,130 @@
+{
+  "name": "Kom360: alert when posts await approval",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "authenticationType": "apiKeyConnection",
+        "tlsType": "",
+        "apiKeyAccount": null
+      },
+      "mapper": {
+        "url": "https://api.kom360.com/v1/organisations",
+        "method": "get",
+        "headers": [],
+        "qs": [],
+        "parseResponse": true,
+        "stopOnHttpError": true,
+        "timeout": "60",
+        "allowRedirects": true,
+        "shareCookies": false,
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Kom360: get organisation"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "authenticationType": "apiKeyConnection",
+        "tlsType": "",
+        "apiKeyAccount": null
+      },
+      "mapper": {
+        "url": "https://api.kom360.com/v1/organisations/{{1.data.organisations[1].id}}/posts",
+        "method": "get",
+        "headers": [],
+        "qs": [
+          {
+            "name": "status",
+            "value": "proposed,revised"
+          },
+          {
+            "name": "limit",
+            "value": "100"
+          }
+        ],
+        "parseResponse": true,
+        "stopOnHttpError": true,
+        "timeout": "60",
+        "allowRedirects": true,
+        "shareCookies": false,
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Kom360: posts awaiting approval"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "email:ActionSendEmail",
+      "version": 7,
+      "parameters": {
+        "account": null,
+        "saveAfterSent": false
+      },
+      "filter": {
+        "name": "At least one post waits",
+        "conditions": [
+          [
+            {
+              "a": "{{2.data.total}}",
+              "o": "number:greater",
+              "b": "0"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "to": [
+          ""
+        ],
+        "subject": "{{2.data.total}} post(s) await your approval in Kom360",
+        "contentType": "text",
+        "text": "{{2.data.total}} post(s) await a human decision in Kom360 (proposed or revised).\n\n{{join(map(2.data.posts; \"title\"); newline)}}\n\nOpen the App to approve, request changes or reject: https://app.kom360.com\n\nKom360 already sends its own daily digest; this scenario brings the list to the inbox you choose.",
+        "cc": [],
+        "bcc": [],
+        "attachments": []
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0,
+          "name": "E-mail: send the list"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

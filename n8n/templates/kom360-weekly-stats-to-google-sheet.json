@@ -1,0 +1,417 @@
+{
+  "name": "Kom360: weekly statistics to Google Sheets",
+  "nodes": [
+    {
+      "id": "7c25ca3a-8d59-4cfb-ace6-b9820590cc77",
+      "parameters": {
+        "content": "## Kom360: weekly statistics to Google Sheets\n### How it works\n1. Every Monday at 7:00, computes last week (Monday 00:00 to Monday 00:00, UTC).\n2. Reads from Kom360 the posts published that week with their latest metrics, and appends one row per post to the **Posts** tab.\n3. Reads each social account's followers (current, 7-day and 30-day change) and appends one row per account to the **Accounts** tab.\n\nKom360 stores the readings you or your AI recorded. An empty cell means nothing was measured: a gap stays a gap.\n\n### Setup\n1. In the Kom360 App, **AI instances**: create a key with the `read` right only. It is shown once.\n2. In n8n, create a **Header Auth** credential named `Kom360 API key`: name `Authorization`, value `Bearer ` followed by your key. Select it in every Kom360 node.\n3. Connect Google in both Sheets nodes and pick your spreadsheet.\n4. **Posts** tab, first row: `week_start`, `week_end`, `title`, `network`, `handle`, `format`, `published_at`, `published_url`, `views`, `reactions`, `comments`, `shares`, `clicks`, `engagement`, `measured_at`.\n5. **Accounts** tab, first row: `week_start`, `week_end`, `network`, `handle`, `followers`, `followers_at`, `change_7d`, `change_30d`.\n\n### Customization\n- Change the day and hour in the trigger cron (`0 7 * * 1`).\n- `sort` on **Kom360: post statistics**: views, reactions, comments, shares, clicks or engagement.\n",
+        "height": 1000,
+        "width": 620
+      },
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        -400
+      ]
+    },
+    {
+      "id": "3a27bbeb-2fb3-4780-a980-7904687ac91b",
+      "parameters": {
+        "content": "## Version française\nChaque lundi à 7 h, lit les statistiques de la semaine passée dans Kom360 et les ajoute à un Google Sheet : une ligne par post publié (onglet **Posts**), une ligne par compte social (onglet **Accounts**). La feuille garde l'historique.\n\n### Configuration\n1. Dans l'App Kom360, **Instances d'IA** : créez une clé avec le seul droit `read` (elle ne s'affiche qu'une fois).\n2. Dans n8n, créez une credential **Header Auth** nommée `Kom360 API key` : nom `Authorization`, valeur `Bearer ` suivi de votre clé. Choisissez-la dans chaque nœud Kom360.\n3. Connectez Google dans les deux nœuds Sheets et choisissez le classeur.\n4. Créez les onglets **Posts** et **Accounts** avec les colonnes listées à gauche en première ligne.\n\nUne case vide veut dire « non mesuré » : rien n'est inventé.\n",
+        "height": 620,
+        "width": 620,
+        "color": 5
+      },
+      "name": "Version française",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        640
+      ]
+    },
+    {
+      "id": "284ca889-e47d-4849-ab85-9d5d0ba8d45d",
+      "parameters": {
+        "content": "Published posts of the week, with their latest reading.\n",
+        "height": 160,
+        "width": 300,
+        "color": 7
+      },
+      "name": "Note: posts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        -320
+      ]
+    },
+    {
+      "id": "66d9ad7d-69cb-4a58-a02e-c83ff26da595",
+      "parameters": {
+        "content": "One call per social account: followers now and their change over 7 and 30 days.\n",
+        "height": 160,
+        "width": 300,
+        "color": 7
+      },
+      "name": "Note: accounts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        260
+      ]
+    },
+    {
+      "id": "b792e0b3-f87b-4a45-ab3c-ec493041f2b3",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1"
+            }
+          ]
+        }
+      },
+      "name": "Every Monday at 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        0
+      ]
+    },
+    {
+      "id": "0f23c403-fe47-45c8-a912-7354d00f885d",
+      "parameters": {
+        "jsCode": "// Last full ISO week, Monday 00:00 to Monday 00:00 (UTC), computed, never typed.\nconst now = new Date();\nconst today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());\nconst weekday = (now.getUTCDay() + 6) % 7; // Monday = 0\nconst to = new Date(today - weekday * 86400000);\nconst from = new Date(to.getTime() - 7 * 86400000);\nreturn [{ json: { from: from.toISOString(), to: to.toISOString(), week_start: from.toISOString().slice(0, 10), week_end: new Date(to.getTime() - 86400000).toISOString().slice(0, 10) } }];\n"
+      },
+      "name": "Last week",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        0
+      ]
+    },
+    {
+      "id": "df8db4a3-7cca-4487-a1b2-5e3badb051eb",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.kom360.com/v1/organisations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "name": "Kom360: get organisation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "id": "9b078bd5-54e6-4c26-ab9e-1d19a534f261",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.kom360.com/v1/organisations/{{ $('Kom360: get organisation').first().json.organisations[0].id }}/stats/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "={{ $('Last week').first().json.from }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $('Last week').first().json.to }}"
+            },
+            {
+              "name": "sort",
+              "value": "views"
+            },
+            {
+              "name": "limit",
+              "value": "500"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Kom360: post statistics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        -120
+      ]
+    },
+    {
+      "id": "aa6cc57d-27f1-4945-a786-069ee7cfb66c",
+      "parameters": {
+        "jsCode": "const week = $('Last week').first().json;\nconst m = (p, k) => (p.metrics && p.metrics[k] !== null && p.metrics[k] !== undefined ? p.metrics[k] : '');\nreturn $input.first().json.posts.map(p => ({ json: {\n  week_start: week.week_start,\n  week_end: week.week_end,\n  title: p.title,\n  network: p.account ? p.account.network : '',\n  handle: p.account ? p.account.handle : '',\n  format: p.format || '',\n  published_at: p.published_at,\n  published_url: p.published_url || '',\n  views: m(p, 'views'),\n  reactions: m(p, 'reactions'),\n  comments: m(p, 'comments'),\n  shares: m(p, 'shares'),\n  clicks: m(p, 'clicks'),\n  engagement: m(p, 'engagement'),\n  measured_at: m(p, 'measured_at'),\n} }));\n"
+      },
+      "name": "Rows for Posts tab",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        -120
+      ]
+    },
+    {
+      "id": "875b845a-cf30-4416-a4a2-8caa57aaa527",
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Posts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Append to Posts tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        -120
+      ]
+    },
+    {
+      "id": "88c7b053-878f-4b95-aaf7-54d84b83fbed",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.kom360.com/v1/organisations/{{ $('Kom360: get organisation').first().json.organisations[0].id }}/social-accounts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "name": "Kom360: social accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        120
+      ]
+    },
+    {
+      "id": "fefa2d06-621a-4f32-a034-9abadd8c0bf2",
+      "parameters": {
+        "jsCode": "// One item per active social account.\nreturn $input.first().json.social_accounts.map(a => ({ json: { id: a.id } }));\n"
+      },
+      "name": "One item per account",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        120
+      ]
+    },
+    {
+      "id": "b9f2abee-0042-49b5-a635-a026b15d8a90",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.kom360.com/v1/organisations/{{ $('Kom360: get organisation').first().json.organisations[0].id }}/stats/accounts/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "={{ $('Last week').first().json.from }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $('Last week').first().json.to }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Kom360: account statistics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        120
+      ]
+    },
+    {
+      "id": "638019eb-b443-42a3-aa2e-588b1159a5c9",
+      "parameters": {
+        "jsCode": "const week = $('Last week').first().json;\nconst v = x => (x === null || x === undefined ? '' : x);\nreturn $input.all().map(item => {\n  const s = item.json;\n  return { json: {\n    week_start: week.week_start,\n    week_end: week.week_end,\n    network: s.account.network,\n    handle: s.account.handle,\n    followers: v(s.followers.current),\n    followers_at: v(s.followers.current_at),\n    change_7d: v(s.followers.change_7d),\n    change_30d: v(s.followers.change_30d),\n  } };\n});\n"
+      },
+      "name": "Rows for Accounts tab",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        120
+      ]
+    },
+    {
+      "id": "6106a5bb-ee7e-4956-a20a-60c2d903290c",
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Accounts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Append to Accounts tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1640,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 7:00": {
+      "main": [
+        [
+          {
+            "node": "Last week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Last week": {
+      "main": [
+        [
+          {
+            "node": "Kom360: get organisation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kom360: get organisation": {
+      "main": [
+        [
+          {
+            "node": "Kom360: post statistics",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kom360: social accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kom360: post statistics": {
+      "main": [
+        [
+          {
+            "node": "Rows for Posts tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rows for Posts tab": {
+      "main": [
+        [
+          {
+            "node": "Append to Posts tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kom360: social accounts": {
+      "main": [
+        [
+          {
+            "node": "One item per account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per account": {
+      "main": [
+        [
+          {
+            "node": "Kom360: account statistics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kom360: account statistics": {
+      "main": [
+        [
+          {
+            "node": "Rows for Accounts tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rows for Accounts tab": {
+      "main": [
+        [
+          {
+            "node": "Append to Accounts tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

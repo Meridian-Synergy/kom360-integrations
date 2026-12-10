@@ -1,0 +1,230 @@
+{
+  "name": "Kom360: alert when a post awaits approval",
+  "nodes": [
+    {
+      "id": "f313d4c7-e14a-4a49-a9ed-0eeed2d21154",
+      "parameters": {
+        "content": "## Kom360: alert when a post awaits approval\n### How it works\n1. Twice a working day, asks Kom360 which posts wait for a human decision (`proposed` or `revised`).\n2. Keeps only the versions not announced yet (stored in the workflow's static data).\n3. Posts one list to Slack and sends one e-mail, each with the link to the post in the Kom360 App.\n\nKom360 already sends a daily e-mail digest. If a social account allows it (setting `publish_without_approval`), a post nobody arbitrates can leave at its planned time after that digest. This workflow brings the news where your team works.\n\n### Setup\n1. In the Kom360 App, **AI instances**: create a key with the `read` right only. It is shown once.\n2. In n8n, create a **Header Auth** credential named `Kom360 API key`: name `Authorization`, value `Bearer ` followed by your key. Select it in every Kom360 node.\n3. Slack node: connect Slack and choose the channel. E-mail node: your SMTP credential, sender and recipient. Keep one or both.\n4. Activate the workflow.\n\n### Customization\n- Hours: the cron of the trigger (`0 9,14 * * 1-5`).\n- `LANGUAGE` (`en` or `fr`) at the top of **Keep posts not yet announced**.\n",
+        "height": 1000,
+        "width": 620
+      },
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        -400
+      ]
+    },
+    {
+      "id": "e113b1d1-cdcf-449b-a05f-763ec5675bb2",
+      "parameters": {
+        "content": "## Version française\nDeux fois par jour ouvré, demande à Kom360 quels posts attendent une décision humaine et envoie la liste sur Slack et par e-mail, avec le lien vers chaque post. Chaque version n'est annoncée qu'une fois.\n\n### Configuration\n1. Dans l'App Kom360, **Instances d'IA** : créez une clé avec le seul droit `read` (elle ne s'affiche qu'une fois).\n2. Dans n8n, créez une credential **Header Auth** nommée `Kom360 API key` : nom `Authorization`, valeur `Bearer ` suivi de votre clé. Choisissez-la dans chaque nœud Kom360.\n3. Slack : le canal. E-mail : votre credential SMTP, l'expéditeur et le destinataire.\n4. Mettez `LANGUAGE = 'fr'` en tête du nœud **Keep posts not yet announced**, puis activez le workflow.\n\nKom360 envoie déjà un récapitulatif quotidien par e-mail ; ce workflow porte la nouvelle là où travaille votre équipe.\n",
+        "height": 620,
+        "width": 620,
+        "color": 5
+      },
+      "name": "Version française",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        640
+      ]
+    },
+    {
+      "id": "662cc720-011b-4193-a1c7-c3f179c43a3f",
+      "parameters": {
+        "content": "Keep Slack, e-mail or both. Each message lists the posts with their planned time and the App link.\n",
+        "height": 160,
+        "width": 300,
+        "color": 7
+      },
+      "name": "Note: deliver",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -300
+      ]
+    },
+    {
+      "id": "5e1f8249-a3ca-4d36-a740-504813ed4a89",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9,14 * * 1-5"
+            }
+          ]
+        }
+      },
+      "name": "Every working day, 9:00 and 14:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        0
+      ]
+    },
+    {
+      "id": "c485499a-ca24-45b3-afce-17a7b9f8ec78",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.kom360.com/v1/organisations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "name": "Kom360: get organisation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "id": "db3972a6-eeb0-4143-a577-c68e254ce0bb",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.kom360.com/v1/organisations/{{ $('Kom360: get organisation').first().json.organisations[0].id }}/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "proposed,revised"
+            },
+            {
+              "name": "limit",
+              "value": "500"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Kom360: posts awaiting approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        0
+      ]
+    },
+    {
+      "id": "47738572-a224-4dc3-aaa6-f933b0ab3e3f",
+      "parameters": {
+        "jsCode": "// Posts waiting for a human decision, announced once per variant version.\nconst LANGUAGE = 'en'; // 'en' or 'fr'\nconst APP = 'https://app.kom360.com/posts/';\nconst seen = $getWorkflowStaticData('global');\nseen.announced = seen.announced || {};\n\nconst waiting = [];\nfor (const post of $input.first().json.posts) {\n  for (const v of post.variants) {\n    if (!v.awaiting_approval) continue;\n    const key = v.id + ':' + v.version;\n    if (seen.announced[key]) continue;\n    seen.announced[key] = new Date().toISOString();\n    waiting.push({ post, v });\n  }\n}\n// Forget announcements older than 60 days.\nconst limit = Date.now() - 60 * 86400000;\nfor (const [k, at] of Object.entries(seen.announced)) if (Date.parse(at) < limit) delete seen.announced[k];\n\nif (waiting.length === 0) return [];\n\nconst T = {\n  en: { subject: n => n + ' post(s) await your approval in Kom360', at: 'planned', none: 'no time set', auto: 'will leave without approval at its time' },\n  fr: { subject: n => n + ' post(s) attendent votre validation dans Kom360', at: 'prévu', none: 'sans heure', auto: 'partira sans validation à son heure' },\n}[LANGUAGE];\nconst esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);\nconst line = ({ post, v }) => {\n  const when = v.scheduled_at ? T.at + ' ' + v.scheduled_at.slice(0, 16).replace('T', ' ') + ' UTC' : T.none;\n  const auto = v.will_publish_without_approval ? ' (' + T.auto + ')' : '';\n  return { post, v, when: when + auto, url: APP + post.id };\n};\nconst lines = waiting.map(line);\nreturn [{ json: {\n  count: lines.length,\n  subject: T.subject(lines.length),\n  slack_text: T.subject(lines.length) + '\\n' + lines.map(l => '• <' + l.url + '|' + l.post.title + '> · ' + l.v.account.network + ' @' + l.v.account.handle + ' · ' + l.when).join('\\n'),\n  html: '<p>' + esc(T.subject(lines.length)) + '</p><ul>' + lines.map(l => '<li><a href=\"' + l.url + '\">' + esc(l.post.title) + '</a>, ' + esc(l.v.account.network + ' @' + l.v.account.handle) + ', ' + esc(l.when) + '</li>').join('') + '</ul>',\n} }];\n"
+      },
+      "name": "Keep posts not yet announced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        0
+      ]
+    },
+    {
+      "id": "48757039-94ba-4776-a545-42a5c64f232d",
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#social-media"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {}
+      },
+      "name": "Slack: post the list",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1000,
+        -100
+      ]
+    },
+    {
+      "id": "3e0ed8d3-43ed-43b6-abb1-afcc1c3ffb57",
+      "parameters": {
+        "fromEmail": "",
+        "toEmail": "",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "name": "E-mail: send the list",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1000,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Every working day, 9:00 and 14:00": {
+      "main": [
+        [
+          {
+            "node": "Kom360: get organisation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kom360: get organisation": {
+      "main": [
+        [
+          {
+            "node": "Kom360: posts awaiting approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kom360: posts awaiting approval": {
+      "main": [
+        [
+          {
+            "node": "Keep posts not yet announced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep posts not yet announced": {
+      "main": [
+        [
+          {
+            "node": "Slack: post the list",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "E-mail: send the list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

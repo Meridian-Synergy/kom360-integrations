@@ -10,5 +10,8 @@
     "openapi:refresh": "node scripts/refresh-openapi.mjs",
     "sync:web": "node scripts/sync-web.mjs"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
 }

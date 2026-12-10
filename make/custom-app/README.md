@@ -20,7 +20,7 @@
 `{{uuid}}` pour l'en-tête `Idempotency-Key`, et la lecture de `connection.organisationId`
 depuis `response.data` de la connexion. Repli : un RPC qui lit l'organisation.
 
-## Ce que Denis doit faire
+## Publication (éditeur)
 
 1. Ouvrir un compte Make (une offre gratuite suffit pour développer) au nom de Meridian Synergy.
 2. **Custom Apps > Create a new app** : reprendre `app.json` (nom `kom360`, libellé Kom360,

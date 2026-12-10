@@ -39,7 +39,7 @@ Deux voies réelles :
 2. **Passer par l'équipe** : demander sur leur Slack communautaire l'intégration au
    catalogue (label `keep-open`), puis PR.
 
-## Ce que Denis doit faire
+## Publication (éditeur)
 
 - Choisir la voie. Pour la 1 : créer l'organisation npm (`meridian-synergy`) et un jeton de
   publication ; je fais le reste sur go.

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://nod.n8n.io/docs/schemas/apps/v1/app.schema.json",
+  "displayName": "Kom360",
+  "icon": "./io.n8n.nod/icon.svg",
+  "categories": ["Marketing"],
+  "connection": {
+    "type": "mcp",
+    "server": "kom360",
+    "authentication": ["oauth2"],
+    "scopes": ["kom360:read", "kom360:posts"]
+  },
+  "prompts": [
+    "Show my Kom360 status: accounts, today's jobs, open incidents and active pauses.",
+    "Read the Kom360 inspiration sources that are due and propose two post ideas.",
+    "Which of my proposed posts were sent back for changes, and what do the memos ask?",
+    "Draft a LinkedIn post about our new feature and submit it to Kom360 for approval."
+  ],
+  "requirements": [
+    "An owner of the Kom360 organisation, who approves the connection and chooses its rights on the Kom360 consent screen.",
+    "Nod asks for the kom360:read and kom360:posts scopes. The owner can grant fewer rights.",
+    "Each connection creates an AI instance in Kom360, listed under Connected apps, where an owner can revoke it."
+  ],
+  "limitations": [
+    "Posts and ideas proposed through Nod wait for a person's approval in the Kom360 App. Nod never publishes them itself.",
+    "This app does not request kom360:gestures, so Nod cannot reserve or record social gestures or read a job brief with get_brief.",
+    "A self-hosted Nod with a public HTTPS callback gets a cloud AI instance in observation mode until an owner changes it in Kom360.",
+    "Each AI instance shares a limit of 120 calls per minute between MCP and the Kom360 REST API.",
+    "This app does not start automatic monitoring from its MCP connection alone."
+  ]
+}

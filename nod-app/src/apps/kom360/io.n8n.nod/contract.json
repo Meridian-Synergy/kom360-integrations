@@ -1,0 +1,59 @@
+{
+  "$schema": "https://nod.n8n.io/docs/schemas/apps/v1/contract.schema.json",
+  "type": "mcp",
+  "source": "https://kom360.com/en/integrations/n8n-nod",
+  "tool": {
+    "name": "get_status",
+    "description": "State for a human or another AI: organisation, this AI instance (field runner, with key_rights: the rights of the key in use, e.g. [\"read\", \"gestures\", \"posts\"], and activity_scope: observation (a cloud instance by default: no gesture, publication or arbitration, refusal observation_only) or full), accounts, today's jobs, open incidents, active pauses, guide version, maintenance.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  "input": {},
+  "output": {
+    "organisation": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Example Studio",
+      "time_zone": "Europe/Paris"
+    },
+    "runner": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Nod",
+      "open_sessions": [],
+      "vendor": "other",
+      "agent": ["other"],
+      "hosting": "cloud",
+      "machine": null,
+      "declared_by_agent_at": null,
+      "roles": [],
+      "activity_scope": "observation",
+      "key_rights": ["read", "posts"]
+    },
+    "guide": {
+      "current_version": "2026-12-31.1",
+      "read_version": null,
+      "outdated": true
+    },
+    "maintenance": false,
+    "accounts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "network": "linkedin",
+        "handle": "example-studio",
+        "label": "Example Studio",
+        "phase": "read",
+        "access_mode": "browser",
+        "state": "active",
+        "timezone": "Europe/Paris",
+        "execution_mode": "assisted"
+      }
+    ],
+    "jobs_today": [],
+    "open_incidents": [],
+    "active_pauses": []
+  }
+}

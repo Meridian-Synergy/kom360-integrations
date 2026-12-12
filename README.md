@@ -15,6 +15,7 @@ d'instance d'IA (`Authorization: Bearer k360_...`), dans la limite de ses droits
 | `make/custom-app/` | préparation de l'app personnalisée Make (voir son README) |
 | `activepieces/kom360/` | piece Activepieces (structure du dépôt Activepieces, voir `activepieces/README.md`) |
 | `activepieces/typecheck/` | vérification de types de la piece hors du monodépôt (framework publié sur npm) |
+| `nod-app/src/apps/kom360/` | app « custom » pour Nod (n8n Labs), prête pour une PR vers `n8n-io/nod` ; état et preuves manquantes dans `nod-app/NOTES.md` |
 | `test/` | `npm test` : forme des fichiers, routes présentes dans l'OpenAPI, droits, aucun secret |
 
 Commandes : `npm run build`, `npm test`, `npm run openapi:refresh` (relit l'OpenAPI en

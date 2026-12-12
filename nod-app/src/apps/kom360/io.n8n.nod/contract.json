@@ -1,7 +1,7 @@
 {
   "$schema": "https://nod.n8n.io/docs/schemas/apps/v1/contract.schema.json",
   "type": "mcp",
-  "source": "https://kom360.com/en/integrations/n8n-nod",
+  "source": "https://api.kom360.com/docs/mcp",
   "tool": {
     "name": "get_status",
     "description": "State for a human or another AI: organisation, this AI instance (field runner, with key_rights: the rights of the key in use, e.g. [\"read\", \"gestures\", \"posts\"], and activity_scope: observation (a cloud instance by default: no gesture, publication or arbitration, refusal observation_only) or full), accounts, today's jobs, open incidents, active pauses, guide version, maintenance.",

@@ -92,7 +92,7 @@ sur 443 ; scopes : 2 sur 30 maximum, 25 caractères joints sur 500 ; icône SVG 
    personne dans la description de la PR. ⚠️ **`pnpm check:apps` ne l'attrapera pas** : le
    contrôle de Nod ne cherche que `Replace with` / `replace_with_`, et `author.url` est une
    chaîne libre dans le schéma.
-2. **Doc publique de l'outil MCP manquante** (bloquant pour « Provider contract »). Il faut
+2. ~~**Doc publique de l'outil MCP manquante**~~ levé le 2026-12-12 : `https://api.kom360.com/docs/mcp` et `/mcp-tools.json` (API 1.14.0), générés depuis le `tools/list` réel ; `contract.json.source` y pointe. (bloquant pour « Provider contract »). Il faut
    une page Kom360 qui liste les outils MCP, leurs droits et le schéma de `get_status`
    (par exemple une section « Outils MCP » sur la page n8n-nod ou une page dédiée), puis y
    pointer `contract.json > source`. Sans elle, le relecteur ne peut vérifier la fixture
@@ -102,7 +102,7 @@ sur 443 ; scopes : 2 sur 30 maximum, 25 caractères joints sur 500 ; icône SVG 
    own test results. » Kom360 fournit le serveur : joindre les résultats de la suite de
    tests de `kom360-api` (MCP + OAuth) à la PR ; le code est privé, donc la doc publique
    (point 2) doit suffire comme « supported service documentation ».
-4. **Incohérence produit à arbitrer (Denis)** : la description de `submit_post` dit « Read
+4. ~~**Incohérence produit à arbitrer (Denis)**~~ levé le 2026-12-12 : outil `get_context` au droit `read` (API 1.14.0), `submit_post` renvoie vers lui. : la description de `submit_post` dit « Read
    get_brief.strategy first », mais `get_brief` exige le droit `gestures`, que la page Nod
    de Kom360 ne recommande pas. Avec `read` + `posts`, l'IA de Nod ne lit ni la stratégie
    éditoriale ni la charte. Deux voies : exposer la stratégie à une clé `posts` (outil ou

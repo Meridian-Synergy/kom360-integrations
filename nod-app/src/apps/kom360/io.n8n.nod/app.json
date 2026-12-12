@@ -22,7 +22,7 @@
   ],
   "limitations": [
     "Posts and ideas proposed through Nod wait for a person's approval in the Kom360 App. Nod never publishes them itself.",
-    "This app does not request kom360:gestures, so Nod cannot reserve or record social gestures or read a job brief with get_brief.",
+    "This app does not request kom360:gestures, so Nod cannot reserve or record social gestures; it reads strategy, charter, rules and targets with get_context (read).",
     "A self-hosted Nod with a public HTTPS callback gets a cloud AI instance in observation mode until an owner changes it in Kom360.",
     "Each AI instance shares a limit of 120 calls per minute between MCP and the Kom360 REST API.",
     "This app does not start automatic monitoring from its MCP connection alone."

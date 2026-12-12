@@ -63,7 +63,7 @@ describe('n8n templates', () => {
         assert.deepEqual([...needed].sort(), [...t.rights].sort())
         const notes = stickies.map(s => s.parameters.content).join('\n')
         for (const r of t.rights) assert.ok(notes.includes(`\`${r}\``), `notes name the right ${r}`)
-        assert.ok(!t.rights.includes('admin'), 'no template needs admin')
+        for (const r of ['admin', 'settings', 'safeguards', 'data']) assert.ok(!t.rights.includes(r), `no template needs ${r}`)
       })
 
       it('follows the n8n sticky note rules, with a French version', () => {

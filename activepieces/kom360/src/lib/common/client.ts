@@ -6,7 +6,7 @@ export const KOM360_API = 'https://api.kom360.com';
 export const kom360Auth = PieceAuth.SecretText({
   displayName: 'API key',
   description:
-    'A Kom360 AI instance key (k360_...). Create it in the Kom360 App, AI instances, with the rights you need: `read` to list posts and statistics, `posts` to propose a post. Never give `admin` to an integration.',
+    'A Kom360 AI instance key (k360_...). Create it in the Kom360 App, AI instances, with the rights you need: `read` to list posts and statistics, `posts` to propose a post. Never give `settings`, `safeguards` or `data` to an integration.',
   required: true,
   validate: async ({ auth }) => {
     try {

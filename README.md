@@ -6,7 +6,8 @@ Intégrations de Kom360 avec n8n, Make et Activepieces. **Source unique** : le s
 Toutes passent par l'API publique (`https://api.kom360.com/v1`, OpenAPI
 `openapi/kom360-openapi.json`, instantané de l'API 1.5.0 du 2026-12-10) avec une clé
 d'instance d'IA (`Authorization: Bearer k360_...`), dans la limite de ses droits
-(`read`, `gestures`, `posts` ; jamais `admin` pour une intégration).
+(`read`, `gestures`, `posts` ; jamais `settings`, `safeguards` ni `data`, les droits
+d'administration, pour une intégration).
 
 | Dossier | Contenu |
 |---|---|

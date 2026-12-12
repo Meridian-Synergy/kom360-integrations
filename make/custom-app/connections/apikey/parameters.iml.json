@@ -5,6 +5,6 @@
     "label": "API key",
     "required": true,
     "editable": true,
-    "help": "A Kom360 AI instance key (k360_...), created in the Kom360 App, AI instances. Give it only the rights this connection needs: `read` to list, `posts` to propose posts, `gestures` to add targets. Never `admin`."
+    "help": "A Kom360 AI instance key (k360_...), created in the Kom360 App, AI instances. Give it only the rights this connection needs: `read` to list, `posts` to propose posts, `gestures` to add targets. Never `settings`, `safeguards` or `data`."
   }
 ]

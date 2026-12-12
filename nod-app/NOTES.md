@@ -58,7 +58,7 @@ un scope `kom360:gestures` ajouté et sur un tiret cadratin. **Il ne remplace pa
   `submit_post_revision`) : la page d'approbation exige alors un essai sur un
   enregistrement synthétique réversible. `submit_post` crée une proposition qu'une
   personne rejette dans l'App : c'est l'essai prévu (voir « Preuves manquantes »).
-- **Auteur** : `author.name = "Meridian Synergy"`, `author.url = "TODO-MAINTAINER"`.
+- **Auteur** : `author.name = "Meridian Synergy"`, `author.url = "https://github.com/Meridian-Synergy/kom360-integrations"` (dépôt public, issues ouvertes pour signaler un changement ; contact support@kom360.com, accord de Denis du 2026-12-12).
 - **Pas de skill** dans le dossier (Linear, Notion, Qontext n'en ont pas). Option pour plus
   tard : un `skills/kom360/SKILL.md` court (appeler `get_onboarding` d'abord, mode
   observation, rien ne se publie sans une personne), en s'appuyant sur kom360-skills.
@@ -75,7 +75,7 @@ un scope `kom360:gestures` ajouté et sur un tiret cadratin. **Il ne remplace pa
 | Reprise | Reconnexion, déconnexion, accès refusé, identifiants expirés ou révoqués vérifiés | **Non fait.** Compte jetable requis. |
 | Écritures | Toute écriture annoncée vérifiée avec un enregistrement synthétique réversible ; pas de rejeu automatique après échec | **Non fait.** Essai `submit_post` puis rejet dans l'App. `submit_post` est idempotent par `slug` : un rejeu ne duplique pas. |
 | Page publique | Nom, droits sur l'icône, exigences, exemples, limites, liens, aperçu social | **Partiel.** Droits sur l'icône : Meridian Synergy. Aperçu `social.png` et page non construits (build des docs de Nod interdit ici). |
-| Maintenance | Mainteneur nommé et moyen de signaler un changement fournisseur | **Manquant** : `TODO-MAINTAINER`. |
+| Maintenance | Mainteneur nommé et moyen de signaler un changement fournisseur | **Fait** : Meridian Synergy, issues de kom360-integrations, support@kom360.com (Denis, 2026-12-12). |
 
 Exigences générales relevées ailleurs dans les pages et toutes satisfaites par les fichiers :
 dossier `src/apps/<id>/` avec `name` identique ; ID `kom360` conforme (2 à 40 caractères) ;
@@ -86,7 +86,7 @@ sur 443 ; scopes : 2 sur 30 maximum, 25 caractères joints sur 500 ; icône SVG 
 
 ## Bloquants et points à trancher
 
-1. **`TODO-MAINTAINER`** (bloquant). Nod exige « un mainteneur nommé et un lien de contact
+1. ~~**`TODO-MAINTAINER`**~~ levé le 2026-12-12 (Meridian Synergy, support@kom360.com, issues du dépôt kom360-integrations). Nod exige « un mainteneur nommé et un lien de contact
    public ». À remplacer par Denis dans `plugin.json` (`author.url`, par exemple une page de
    contact Kom360 ou les issues de github.com/Meridian-Synergy/kom360-skills), et nommer la
    personne dans la description de la PR. ⚠️ **`pnpm check:apps` ne l'attrapera pas** : le

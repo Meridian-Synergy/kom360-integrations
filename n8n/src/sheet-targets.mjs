@@ -22,7 +22,7 @@ Linking a target to one of your social accounts stays a human decision, in the K
 4. First row of the tab: \`network\`, \`handle\`, \`url\`, \`family\`, \`category\`, \`audience\`, \`country\`, \`language\`, \`kom360_id\`, \`kom360_status\`.
 
 ### Customization
-- \`network\`: instagram, linkedin, tiktok, youtube, x, facebook_page, facebook_group or reddit.
+- \`network\`: instagram, linkedin, tiktok, youtube, x, facebook_page, facebook_group, reddit, threads, bluesky, pinterest, google_business_profile, mastodon, telegram, discord or slack.
 - Replace **Run manually** with a Schedule Trigger to import every morning.
 `
 

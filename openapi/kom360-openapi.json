@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Kom360 API",
-    "version": "1.20.0",
+    "version": "1.21.0",
     "description": "Kom360 public API. The same service serves the App (`https://app.kom360.com/api`), integrations (`https://api.kom360.com`) and AI agents over MCP (`https://mcp.kom360.com`): quotas, schedules, exclusions, circuit breaker and idempotency are enforced in one place.\n\n## Authentication\n\nA signed-in person (`session`: Supabase access token), or an AI instance key (`instanceKey`: `Bearer k360_...`, created by an owner in the App). A key opens its own organisation only, within its rights: `read`, `gestures`, `posts`, `admin`. Each operation open to keys names the right it needs in `x-kom360-key-right`; routes about people (profile, terms, members, invitations, notifications) and about keys themselves are for persons only.\n\n## Agent loop without MCP\n\nThe `Agent loop` operations (`/v1/agent/...`) are the MCP tools, one route each, for an instance key only (n8n, Make, Zapier, scripts): same input, rights, read-only lock and outcome as the tool named in `x-kom360-mcp-tool`. A reasoned refusal (quota, outside the schedule, waiting for a person) is a normal outcome: HTTP 200 with `{ \"granted\": false, \"refused\": true, \"code\", \"message\", ... }`.\n\n## Conventions\n\n- JSON in and out; dates ISO 8601 in UTC; identifiers are uuid.\n- Errors: always `{ \"error\": { \"code\", \"message\", \"details\"? } }`. `code` is stable (English), `message` follows `Accept-Language` (fr by default, en, es).\n- Every write under `/v1` (`POST`, `PUT`, `PATCH`, `DELETE`) requires `Idempotency-Key` (1 to 200 characters, one uuid per user gesture). Same key and same request: the original response is replayed with `Idempotent-Replayed: true`. Memory: 24 h.\n- Another client's resource: always **404**, never 403. 403 = the caller can access the organisation but lacks the capability.\n- Lists: `limit` (50 by default, 500 at most) and `offset`; responses carry `total`, `limit`, `offset`.\n- Input schemas are strict: an unknown field is refused (400 `validation.invalid_input`, field named in `details.fields`).\n\n## Versioning\n\n`/v1` only grows: new routes, new optional input fields, new response fields, new error codes. Clients must ignore unknown response fields. Nothing is renamed or removed in place.\n\nA breaking change ships under `/v2`. The old route then answers with the `Deprecation` header (RFC 9745, the date it was deprecated) and the `Sunset` header (RFC 8594, the date it stops), announced at least 6 months ahead, with a `Link: <...>; rel=\"successor-version\"` to its replacement.",
     "contact": {
       "name": "Kom360",
@@ -14909,7 +14909,7 @@
           "CRM"
         ],
         "summary": "Targets with their link to each account",
-        "description": "**Access**: Capability `read` in the organisation of the path (person: by roles). Instance key: right `read`.",
+        "description": "`pending=true`: only the non-erased targets having at least one link in status `proposed` (the \"To review\" filter); it combines with the other filters and the pagination, `total` counts the matching targets, and `target_account` still lists every link of each target.\n\n**Access**: Capability `read` in the organisation of the path (person: by roles). Instance key: right `read`.",
         "security": [
           {
             "session": []
@@ -14975,6 +14975,18 @@
           },
           {
             "name": "include_erased",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "pending",
             "in": "query",
             "required": false,
             "schema": {
@@ -16466,7 +16478,7 @@
           "CRM"
         ],
         "summary": "Mode and status of a target for one account",
-        "description": "**Access**: Capability `lift_safeguard` in the organisation of the path (person: by roles). Instance key: right `safeguards`.",
+        "description": "A target belongs to one network: linking it to an account of another network is refused (409 `target.network_mismatch`, `details.target_network` and `details.account_network`).\n\n**Access**: Capability `lift_safeguard` in the organisation of the path (person: by roles). Instance key: right `safeguards`.",
         "security": [
           {
             "session": []
@@ -16766,7 +16778,7 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `idempotency.in_progress`, `target.erased`.",
+            "description": "Conflict. Codes: `idempotency.in_progress`, `target.erased`, `target.network_mismatch`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16806,6 +16818,533 @@
           },
           "422": {
             "description": "Unprocessable. Codes: `idempotency.key_reused`, `target.cross_organisation`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "idempotency.key_reused.fr": {
+                    "summary": "idempotency.key_reused (fr)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "Cette clé d'idempotence a déjà servi pour une autre requête."
+                      }
+                    }
+                  },
+                  "idempotency.key_reused.en": {
+                    "summary": "idempotency.key_reused (en)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "This idempotency key was already used for a different request."
+                      }
+                    }
+                  },
+                  "idempotency.key_reused.es": {
+                    "summary": "idempotency.key_reused (es)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "Esta clave de idempotencia ya se usó para otra petición."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (instance keys only: 120 calls per minute and per key by default). Codes: `rate_limit.exceeded`.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds before the window of this key reopens."
+              },
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls allowed per 60 s window, per instance key (REST and MCP together)."
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "rate_limit.exceeded.fr": {
+                    "summary": "rate_limit.exceeded (fr)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Trop d'appels pour cette clé : patientez (voir Retry-After) avant de réessayer."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.en": {
+                    "summary": "rate_limit.exceeded (en)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Too many calls for this key: wait (see Retry-After) before retrying."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.es": {
+                    "summary": "rate_limit.exceeded (es)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Demasiadas llamadas para esta clave: espere (ver Retry-After) antes de reintentar."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error. Codes: `common.internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "common.internal_error.fr": {
+                    "summary": "common.internal_error (fr)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Erreur interne. L'incident est journalisé."
+                      }
+                    }
+                  },
+                  "common.internal_error.en": {
+                    "summary": "common.internal_error (en)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Internal error. The incident has been logged."
+                      }
+                    }
+                  },
+                  "common.internal_error.es": {
+                    "summary": "common.internal_error (es)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Error interno. El incidente ha quedado registrado."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable: maintenance (writes refused, reads open), or billing not configured on this server. Codes: `maintenance.active`.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "maintenance.active.fr": {
+                    "summary": "maintenance.active (fr)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 est en maintenance. Les écritures sont suspendues, réessayez plus tard."
+                      }
+                    }
+                  },
+                  "maintenance.active.en": {
+                    "summary": "maintenance.active (en)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 is under maintenance. Writes are suspended, please retry later."
+                      }
+                    }
+                  },
+                  "maintenance.active.es": {
+                    "summary": "maintenance.active (es)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 está en mantenimiento. Las escrituras están suspendidas, inténtelo más tarde."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/organisations/{orgId}/targets/review": {
+      "post": {
+        "operationId": "reviewTargets",
+        "tags": [
+          "CRM"
+        ],
+        "summary": "Approve or reject several target links at once (from the list)",
+        "description": "1 to 100 links, no pair twice. `approve`: status `approved`, mode `active`. `reject`: status `rejected`, the existing mode kept (`active` for a new link). The existing `reason` is kept. All or nothing: every link is checked first (target of the organisation and not erased, account of the organisation and not archived, same network); one invalid link and nothing is written: 422 `target.review_invalid` with `details.invalid: [{ index, code }]`, `code` among `target.not_found`, `target.erased`, `social_account.not_found`, `target.network_mismatch`.\n\n**Access**: Capability `lift_safeguard` in the organisation of the path (person: by roles). Instance key: right `safeguards`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "instanceKey": []
+          }
+        ],
+        "x-kom360-key-right": "safeguards",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "reject"
+                    ]
+                  },
+                  "links": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "target_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "social_account_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "target_id",
+                        "social_account_id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "decision",
+                  "links"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "decision": "approve",
+                "links": [
+                  {
+                    "target_id": "00000000-0000-4000-8000-000000000001",
+                    "social_account_id": "00000000-0000-4000-8000-000000000002"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Codes: `validation.invalid_input`, `idempotency.key_required`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "validation.invalid_input.fr": {
+                    "summary": "validation.invalid_input (fr)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Données invalides : vérifiez les champs signalés."
+                      }
+                    }
+                  },
+                  "validation.invalid_input.en": {
+                    "summary": "validation.invalid_input (en)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Invalid data: check the listed fields."
+                      }
+                    }
+                  },
+                  "validation.invalid_input.es": {
+                    "summary": "validation.invalid_input (es)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Datos no válidos: revise los campos indicados."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. Codes: `auth.missing_token`, `auth.invalid_token`, `auth.key_revoked`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "auth.missing_token.fr": {
+                    "summary": "auth.missing_token (fr)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Jeton d'accès manquant."
+                      }
+                    }
+                  },
+                  "auth.missing_token.en": {
+                    "summary": "auth.missing_token (en)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Missing access token."
+                      }
+                    }
+                  },
+                  "auth.missing_token.es": {
+                    "summary": "auth.missing_token (es)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Falta el token de acceso."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Read-only workspace: no valid subscription for the tree (view and export stay open; subscribe again to reopen). Codes: `billing.read_only`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "billing.read_only.fr": {
+                    "summary": "billing.read_only (fr)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Votre espace est en lecture seule : sans abonnement valide, vous consultez et exportez tout, mais rien ne s'ajoute ni ne se modifie plus. Reprenez un abonnement pour tout rouvrir."
+                      }
+                    }
+                  },
+                  "billing.read_only.en": {
+                    "summary": "billing.read_only (en)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Your workspace is read-only: without a valid subscription, you can view and export everything, but nothing can be added or changed. Subscribe again to reopen everything."
+                      }
+                    }
+                  },
+                  "billing.read_only.es": {
+                    "summary": "billing.read_only (es)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Su espacio está en solo lectura: sin una suscripción válida, puede consultar y exportar todo, pero ya no se puede añadir ni modificar nada. Vuelva a suscribirse para reabrirlo todo."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Codes: `org.forbidden_role`, `key.right_missing`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "org.forbidden_role.fr": {
+                    "summary": "org.forbidden_role (fr)",
+                    "value": {
+                      "error": {
+                        "code": "org.forbidden_role",
+                        "message": "Votre rôle dans cette organisation ne permet pas cette opération."
+                      }
+                    }
+                  },
+                  "org.forbidden_role.en": {
+                    "summary": "org.forbidden_role (en)",
+                    "value": {
+                      "error": {
+                        "code": "org.forbidden_role",
+                        "message": "Your role in this organisation does not allow this operation."
+                      }
+                    }
+                  },
+                  "org.forbidden_role.es": {
+                    "summary": "org.forbidden_role (es)",
+                    "value": {
+                      "error": {
+                        "code": "org.forbidden_role",
+                        "message": "Su rol en esta organización no permite esta operación."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or not yours: another client's resource is always 404, never 403). Codes: `org.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "org.not_found.fr": {
+                    "summary": "org.not_found (fr)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organisation introuvable."
+                      }
+                    }
+                  },
+                  "org.not_found.en": {
+                    "summary": "org.not_found (en)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organisation not found."
+                      }
+                    }
+                  },
+                  "org.not_found.es": {
+                    "summary": "org.not_found (es)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organización no encontrada."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `idempotency.in_progress`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "idempotency.in_progress.fr": {
+                    "summary": "idempotency.in_progress (fr)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "Une requête avec cette clé d'idempotence est encore en cours."
+                      }
+                    }
+                  },
+                  "idempotency.in_progress.en": {
+                    "summary": "idempotency.in_progress (en)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "A request with this idempotency key is still in progress."
+                      }
+                    }
+                  },
+                  "idempotency.in_progress.es": {
+                    "summary": "idempotency.in_progress (es)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "Una petición con esta clave de idempotencia sigue en curso."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable. Codes: `idempotency.key_reused`, `target.review_invalid`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -100361,6 +100900,24 @@
           "status",
           "reason",
           "updated_at"
+        ]
+      },
+      "TargetReview": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "integer"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TargetLink"
+            }
+          }
+        },
+        "required": [
+          "updated",
+          "links"
         ]
       },
       "TargetErased": {

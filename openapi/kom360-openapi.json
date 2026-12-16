@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Kom360 API",
-    "version": "1.21.0",
+    "version": "1.22.0",
     "description": "Kom360 public API. The same service serves the App (`https://app.kom360.com/api`), integrations (`https://api.kom360.com`) and AI agents over MCP (`https://mcp.kom360.com`): quotas, schedules, exclusions, circuit breaker and idempotency are enforced in one place.\n\n## Authentication\n\nA signed-in person (`session`: Supabase access token), or an AI instance key (`instanceKey`: `Bearer k360_...`, created by an owner in the App). A key opens its own organisation only, within its rights: `read`, `gestures`, `posts`, `admin`. Each operation open to keys names the right it needs in `x-kom360-key-right`; routes about people (profile, terms, members, invitations, notifications) and about keys themselves are for persons only.\n\n## Agent loop without MCP\n\nThe `Agent loop` operations (`/v1/agent/...`) are the MCP tools, one route each, for an instance key only (n8n, Make, Zapier, scripts): same input, rights, read-only lock and outcome as the tool named in `x-kom360-mcp-tool`. A reasoned refusal (quota, outside the schedule, waiting for a person) is a normal outcome: HTTP 200 with `{ \"granted\": false, \"refused\": true, \"code\", \"message\", ... }`.\n\n## Conventions\n\n- JSON in and out; dates ISO 8601 in UTC; identifiers are uuid.\n- Errors: always `{ \"error\": { \"code\", \"message\", \"details\"? } }`. `code` is stable (English), `message` follows `Accept-Language` (fr by default, en, es).\n- Every write under `/v1` (`POST`, `PUT`, `PATCH`, `DELETE`) requires `Idempotency-Key` (1 to 200 characters, one uuid per user gesture). Same key and same request: the original response is replayed with `Idempotent-Replayed: true`. Memory: 24 h.\n- Another client's resource: always **404**, never 403. 403 = the caller can access the organisation but lacks the capability.\n- Lists: `limit` (50 by default, 500 at most) and `offset`; responses carry `total`, `limit`, `offset`.\n- Input schemas are strict: an unknown field is refused (400 `validation.invalid_input`, field named in `details.fields`).\n\n## Versioning\n\n`/v1` only grows: new routes, new optional input fields, new response fields, new error codes. Clients must ignore unknown response fields. Nothing is renamed or removed in place.\n\nA breaking change ships under `/v2`. The old route then answers with the `Deprecation` header (RFC 9745, the date it was deprecated) and the `Sunset` header (RFC 8594, the date it stops), announced at least 6 months ahead, with a `Link: <...>; rel=\"successor-version\"` to its replacement.",
     "contact": {
       "name": "Kom360",
@@ -437,6 +437,13 @@
                       "maxLength": 100,
                       "pattern": "^\\/[a-z0-9-]+(?:\\/[a-z0-9-]+)*$"
                     }
+                  },
+                  "calendar_view": {
+                    "type": "string",
+                    "enum": [
+                      "week",
+                      "month"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -447,7 +454,8 @@
                 "nav_favorites": [
                   "/posts",
                   "/ideas"
-                ]
+                ],
+                "calendar_view": "month"
               }
             }
           }
@@ -65222,6 +65230,271 @@
         }
       }
     },
+    "/v1/organisations/{orgId}/late-content": {
+      "get": {
+        "operationId": "getLateContent",
+        "tags": [
+          "Ideas"
+        ],
+        "summary": "What is late: retained ideas not produced in time, posts not approved 2 days before their day",
+        "description": "KT-016 (RX-045): the dashboard banner. The owners and approvers also get one bell notification per idea (`idea_production_late`) and per post (`post_validation_late`).\n\n**Access**: Capability `read` in the organisation of the path (person: by roles). Instance key: right `read`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "instanceKey": []
+          }
+        ],
+        "x-kom360-key-right": "read",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateContent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. Codes: `auth.missing_token`, `auth.invalid_token`, `auth.key_revoked`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "auth.missing_token.fr": {
+                    "summary": "auth.missing_token (fr)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Jeton d'accès manquant."
+                      }
+                    }
+                  },
+                  "auth.missing_token.en": {
+                    "summary": "auth.missing_token (en)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Missing access token."
+                      }
+                    }
+                  },
+                  "auth.missing_token.es": {
+                    "summary": "auth.missing_token (es)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Falta el token de acceso."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Codes: `key.right_missing`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "key.right_missing.fr": {
+                    "summary": "key.right_missing (fr)",
+                    "value": {
+                      "error": {
+                        "code": "key.right_missing",
+                        "message": "Cette clé d'instance d'IA n'a pas le droit nécessaire : un owner peut le lui donner dans l'App."
+                      }
+                    }
+                  },
+                  "key.right_missing.en": {
+                    "summary": "key.right_missing (en)",
+                    "value": {
+                      "error": {
+                        "code": "key.right_missing",
+                        "message": "This AI instance key lacks the required right: an owner can grant it in the App."
+                      }
+                    }
+                  },
+                  "key.right_missing.es": {
+                    "summary": "key.right_missing (es)",
+                    "value": {
+                      "error": {
+                        "code": "key.right_missing",
+                        "message": "Esta clave de instancia de IA no tiene el derecho necesario: un propietario puede concedérselo en la App."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or not yours: another client's resource is always 404, never 403). Codes: `org.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "org.not_found.fr": {
+                    "summary": "org.not_found (fr)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organisation introuvable."
+                      }
+                    }
+                  },
+                  "org.not_found.en": {
+                    "summary": "org.not_found (en)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organisation not found."
+                      }
+                    }
+                  },
+                  "org.not_found.es": {
+                    "summary": "org.not_found (es)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organización no encontrada."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (instance keys only: 120 calls per minute and per key by default). Codes: `rate_limit.exceeded`.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds before the window of this key reopens."
+              },
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls allowed per 60 s window, per instance key (REST and MCP together)."
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "rate_limit.exceeded.fr": {
+                    "summary": "rate_limit.exceeded (fr)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Trop d'appels pour cette clé : patientez (voir Retry-After) avant de réessayer."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.en": {
+                    "summary": "rate_limit.exceeded (en)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Too many calls for this key: wait (see Retry-After) before retrying."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.es": {
+                    "summary": "rate_limit.exceeded (es)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Demasiadas llamadas para esta clave: espere (ver Retry-After) antes de reintentar."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error. Codes: `common.internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "common.internal_error.fr": {
+                    "summary": "common.internal_error (fr)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Erreur interne. L'incident est journalisé."
+                      }
+                    }
+                  },
+                  "common.internal_error.en": {
+                    "summary": "common.internal_error (en)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Internal error. The incident has been logged."
+                      }
+                    }
+                  },
+                  "common.internal_error.es": {
+                    "summary": "common.internal_error (es)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Error interno. El incidente ha quedado registrado."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/organisations/{orgId}/ideas/{ideaId}": {
       "get": {
         "operationId": "getPostIdea",
@@ -98654,6 +98927,21 @@
             },
             "description": "App menu favourites: App paths, 8 at most, kept on the account."
           },
+          "calendar_view": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "week",
+                  "month"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "App calendar view chosen last (week or month), kept on the account; null when never chosen."
+          },
           "platform_admin": {
             "type": "boolean",
             "description": "Platform administrator (granted by SQL only). The /v1/admin routes also need an aal2 session."
@@ -98770,6 +99058,7 @@
           "lang",
           "display_name",
           "nav_favorites",
+          "calendar_view",
           "platform_admin",
           "mfa",
           "memberships"
@@ -98815,6 +99104,21 @@
               "type": "string"
             },
             "description": "App menu favourites: App paths, 8 at most, kept on the account."
+          },
+          "calendar_view": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "week",
+                  "month"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "App calendar view chosen last (week or month), kept on the account; null when never chosen."
           }
         },
         "required": [
@@ -98822,7 +99126,8 @@
           "email",
           "lang",
           "display_name",
-          "nav_favorites"
+          "nav_favorites",
+          "calendar_view"
         ]
       },
       "Organisation": {
@@ -117796,6 +118101,142 @@
           "source_item",
           "inbound_source",
           "events"
+        ]
+      },
+      "LateContent": {
+        "type": "object",
+        "properties": {
+          "ideas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string",
+                  "description": "Publication day of the idea (YYYY-MM-DD)."
+                },
+                "produce_by": {
+                  "type": "string",
+                  "description": "Production day (4 business days before), passed."
+                },
+                "days_late": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "date",
+                "produce_by",
+                "days_late"
+              ]
+            },
+            "description": "Retained ideas without a post whose production day has passed, the latest first."
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "post_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "scheduled_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "The first variant concerned."
+                },
+                "days_until": {
+                  "type": "integer",
+                  "description": "Local days until it (negative: passed, 7 days at most)."
+                },
+                "variants": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "post_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "variant_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "network": {
+                        "type": "string"
+                      },
+                      "handle": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "scheduled_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "time_zone": {
+                        "type": "string"
+                      },
+                      "days_until": {
+                        "type": "integer"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "post_id",
+                      "variant_id",
+                      "title",
+                      "network",
+                      "handle",
+                      "label",
+                      "status",
+                      "scheduled_at",
+                      "time_zone",
+                      "days_until",
+                      "url"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "post_id",
+                "title",
+                "scheduled_at",
+                "days_until",
+                "variants"
+              ]
+            },
+            "description": "Posts not approved 2 days or less before their day that will not go out without a person (rule `required`, or changes requested); a post that will go out after the alert digest is not listed."
+          }
+        },
+        "required": [
+          "ideas",
+          "posts"
         ]
       },
       "PillarStats": {

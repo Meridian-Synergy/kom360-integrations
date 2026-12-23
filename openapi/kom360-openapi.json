@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Kom360 API",
-    "version": "1.32.0",
+    "version": "1.33.0",
     "description": "Kom360 public API. The same service serves the App (`https://app.kom360.com/api`), integrations (`https://api.kom360.com`) and AI agents over MCP (`https://mcp.kom360.com`): quotas, schedules, exclusions, circuit breaker and idempotency are enforced in one place.\n\n## Authentication\n\nA signed-in person (`session`: Supabase access token), or an AI instance key (`instanceKey`: `Bearer k360_...`, created by an owner in the App). A key opens its own organisation only, within its rights: `read`, `gestures`, `posts`, `admin`. Each operation open to keys names the right it needs in `x-kom360-key-right`; routes about people (profile, terms, members, invitations, notifications) and about keys themselves are for persons only.\n\n## Agent loop without MCP\n\nThe `Agent loop` operations (`/v1/agent/...`) are the MCP tools, one route each, for an instance key only (n8n, Make, Zapier, scripts): same input, rights, read-only lock and outcome as the tool named in `x-kom360-mcp-tool`. A reasoned refusal (quota, outside the schedule, waiting for a person) is a normal outcome: HTTP 200 with `{ \"granted\": false, \"refused\": true, \"code\", \"message\", ... }`.\n\n## Conventions\n\n- JSON in and out; dates ISO 8601 in UTC; identifiers are uuid.\n- Errors: always `{ \"error\": { \"code\", \"message\", \"details\"? } }`. `code` is stable (English), `message` follows `Accept-Language` (fr by default, en, es).\n- Every write under `/v1` (`POST`, `PUT`, `PATCH`, `DELETE`) requires `Idempotency-Key` (1 to 200 characters, one uuid per user gesture). Same key and same request: the original response is replayed with `Idempotent-Replayed: true`. Memory: 24 h.\n- Another client's resource: always **404**, never 403. 403 = the caller can access the organisation but lacks the capability.\n- Lists: `limit` (50 by default, 500 at most) and `offset`; responses carry `total`, `limit`, `offset`.\n- Input schemas are strict: an unknown field is refused (400 `validation.invalid_input`, field named in `details.fields`).\n\n## Versioning\n\n`/v1` only grows: new routes, new optional input fields, new response fields, new error codes. Clients must ignore unknown response fields. Nothing is renamed or removed in place.\n\nA breaking change ships under `/v2`. The old route then answers with the `Deprecation` header (RFC 9745, the date it was deprecated) and the `Sunset` header (RFC 8594, the date it stops), announced at least 6 months ahead, with a `Link: <...>; rel=\"successor-version\"` to its replacement.",
     "contact": {
       "name": "Kom360",
@@ -52129,7 +52129,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "description": "One status, or several separated by commas (e.g. `proposed,revised`). Values: proposed, changes_requested, revised, approved, scheduled, published, failed, rejected.",
+              "description": "One status, or several separated by commas (e.g. `proposed,revised`). Values: proposed, changes_requested, revised, approved, scheduled, published, failed, rejected, abandoned.",
               "type": "string",
               "maxLength": 200
             }
@@ -67534,7 +67534,7 @@
           "Posts"
         ],
         "summary": "\"I published it\": a person published the variant themselves (human_mobile, or an agent variant that was not published, failure included)",
-        "description": "Only for a variant with `publish_via: human_mobile`. The person approves it if needed (an approval in their name), then the publication is recorded: published URL, time, event in the thread with `origin: human`. Replayable with the same URL.\n\n**Access**: Capability `post_review` in the organisation of the path (person: by roles). Not open to instance keys (403 `key.session_required`).",
+        "description": "A `human_mobile` variant, or an `agent` variant not published (failure included, once an uncertain publication is confirmed not online). The person approves it if needed (an approval in their name), then the publication is recorded: published URL, time, event in the thread with `origin: human` (`via: manual` for an agent variant, `after_failure` after a failure). Catch-up: a `rejected` or `abandoned` variant published by hand can also be declared (straight to `published`, `after_rejection` or `after_abandon` in the event). Replayable with the same URL.\n\n**Access**: Capability `post_review` in the organisation of the path (person: by roles). Not open to instance keys (403 `key.session_required`).",
         "security": [
           {
             "session": []
@@ -67991,6 +67991,885 @@
           },
           "409": {
             "description": "Conflict. Codes: `idempotency.in_progress`, `post.not_human_mobile`, `post.variant_final`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "idempotency.in_progress.fr": {
+                    "summary": "idempotency.in_progress (fr)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "Une requête avec cette clé d'idempotence est encore en cours."
+                      }
+                    }
+                  },
+                  "idempotency.in_progress.en": {
+                    "summary": "idempotency.in_progress (en)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "A request with this idempotency key is still in progress."
+                      }
+                    }
+                  },
+                  "idempotency.in_progress.es": {
+                    "summary": "idempotency.in_progress (es)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "Una petición con esta clave de idempotencia sigue en curso."
+                      }
+                    }
+                  },
+                  "idempotency.in_progress.pt": {
+                    "summary": "idempotency.in_progress (pt)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "Um pedido com esta chave de idempotência ainda está em curso."
+                      }
+                    }
+                  },
+                  "idempotency.in_progress.it": {
+                    "summary": "idempotency.in_progress (it)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "Una richiesta con questa chiave di idempotenza è ancora in corso."
+                      }
+                    }
+                  },
+                  "idempotency.in_progress.de": {
+                    "summary": "idempotency.in_progress (de)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "Eine Anfrage mit diesem Idempotenzschlüssel läuft noch."
+                      }
+                    }
+                  },
+                  "idempotency.in_progress.nl": {
+                    "summary": "idempotency.in_progress (nl)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.in_progress",
+                        "message": "Een verzoek met deze idempotentiesleutel loopt nog."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable. Codes: `idempotency.key_reused`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "idempotency.key_reused.fr": {
+                    "summary": "idempotency.key_reused (fr)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "Cette clé d'idempotence a déjà servi pour une autre requête."
+                      }
+                    }
+                  },
+                  "idempotency.key_reused.en": {
+                    "summary": "idempotency.key_reused (en)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "This idempotency key was already used for a different request."
+                      }
+                    }
+                  },
+                  "idempotency.key_reused.es": {
+                    "summary": "idempotency.key_reused (es)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "Esta clave de idempotencia ya se usó para otra petición."
+                      }
+                    }
+                  },
+                  "idempotency.key_reused.pt": {
+                    "summary": "idempotency.key_reused (pt)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "Esta chave de idempotência já serviu para outro pedido."
+                      }
+                    }
+                  },
+                  "idempotency.key_reused.it": {
+                    "summary": "idempotency.key_reused (it)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "Questa chiave di idempotenza è già stata usata per un'altra richiesta."
+                      }
+                    }
+                  },
+                  "idempotency.key_reused.de": {
+                    "summary": "idempotency.key_reused (de)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "Dieser Idempotenzschlüssel wurde bereits für eine andere Anfrage verwendet."
+                      }
+                    }
+                  },
+                  "idempotency.key_reused.nl": {
+                    "summary": "idempotency.key_reused (nl)",
+                    "value": {
+                      "error": {
+                        "code": "idempotency.key_reused",
+                        "message": "Deze idempotentiesleutel is al gebruikt voor een ander verzoek."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (instance keys only: 120 calls per minute and per key by default). Codes: `rate_limit.exceeded`.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds before the window of this key reopens."
+              },
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls allowed per 60 s window, per instance key (REST and MCP together)."
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "rate_limit.exceeded.fr": {
+                    "summary": "rate_limit.exceeded (fr)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Trop d'appels pour cette clé : patientez (voir Retry-After) avant de réessayer."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.en": {
+                    "summary": "rate_limit.exceeded (en)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Too many calls for this key: wait (see Retry-After) before retrying."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.es": {
+                    "summary": "rate_limit.exceeded (es)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Demasiadas llamadas para esta clave: espere (ver Retry-After) antes de reintentar."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.pt": {
+                    "summary": "rate_limit.exceeded (pt)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Demasiadas chamadas para esta chave: aguarde (ver Retry-After) antes de tentar de novo."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.it": {
+                    "summary": "rate_limit.exceeded (it)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Troppe chiamate per questa chiave: attenda (vedi Retry-After) prima di riprovare."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.de": {
+                    "summary": "rate_limit.exceeded (de)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Zu viele Aufrufe für diesen Schlüssel: Warten Sie (siehe Retry-After), bevor Sie es erneut versuchen."
+                      }
+                    }
+                  },
+                  "rate_limit.exceeded.nl": {
+                    "summary": "rate_limit.exceeded (nl)",
+                    "value": {
+                      "error": {
+                        "code": "rate_limit.exceeded",
+                        "message": "Te veel aanroepen voor deze sleutel: wacht even (zie Retry-After) voordat je het opnieuw probeert."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error. Codes: `common.internal_error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "common.internal_error.fr": {
+                    "summary": "common.internal_error (fr)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Erreur interne. L'incident est journalisé."
+                      }
+                    }
+                  },
+                  "common.internal_error.en": {
+                    "summary": "common.internal_error (en)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Internal error. The incident has been logged."
+                      }
+                    }
+                  },
+                  "common.internal_error.es": {
+                    "summary": "common.internal_error (es)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Error interno. El incidente ha quedado registrado."
+                      }
+                    }
+                  },
+                  "common.internal_error.pt": {
+                    "summary": "common.internal_error (pt)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Erro interno. O incidente fica registado."
+                      }
+                    }
+                  },
+                  "common.internal_error.it": {
+                    "summary": "common.internal_error (it)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Errore interno. L'incidente è registrato."
+                      }
+                    }
+                  },
+                  "common.internal_error.de": {
+                    "summary": "common.internal_error (de)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Interner Fehler. Der Vorfall wurde protokolliert."
+                      }
+                    }
+                  },
+                  "common.internal_error.nl": {
+                    "summary": "common.internal_error (nl)",
+                    "value": {
+                      "error": {
+                        "code": "common.internal_error",
+                        "message": "Interne fout. De storing is vastgelegd."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable: maintenance (writes refused, reads open), or billing not configured on this server. Codes: `maintenance.active`.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "maintenance.active.fr": {
+                    "summary": "maintenance.active (fr)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 est en maintenance. Les écritures sont suspendues, réessayez plus tard."
+                      }
+                    }
+                  },
+                  "maintenance.active.en": {
+                    "summary": "maintenance.active (en)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 is under maintenance. Writes are suspended, please retry later."
+                      }
+                    }
+                  },
+                  "maintenance.active.es": {
+                    "summary": "maintenance.active (es)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 está en mantenimiento. Las escrituras están suspendidas, inténtelo más tarde."
+                      }
+                    }
+                  },
+                  "maintenance.active.pt": {
+                    "summary": "maintenance.active (pt)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "O Kom360 está em manutenção. As escritas estão suspensas, tente mais tarde."
+                      }
+                    }
+                  },
+                  "maintenance.active.it": {
+                    "summary": "maintenance.active (it)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 è in manutenzione. Le scritture sono sospese, riprovi più tardi."
+                      }
+                    }
+                  },
+                  "maintenance.active.de": {
+                    "summary": "maintenance.active (de)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 wird gewartet. Schreibvorgänge sind ausgesetzt, bitte versuchen Sie es später erneut."
+                      }
+                    }
+                  },
+                  "maintenance.active.nl": {
+                    "summary": "maintenance.active (nl)",
+                    "value": {
+                      "error": {
+                        "code": "maintenance.active",
+                        "message": "Kom360 is in onderhoud. Schrijfbewerkingen zijn opgeschort, probeer het later opnieuw."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/organisations/{orgId}/posts/{postId}/variants/{variantId}/abandon": {
+      "post": {
+        "operationId": "abandonVariant",
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Abandon a variant whose content was approved but whose publication stalled",
+        "description": "A person only. For an `approved`, `scheduled` or `failed` variant (a variant still under review is rejected instead, 409 `post.not_abandonable`): it becomes `abandoned`, final, never published by the AI. Not a rejection: the content is not judged and the abandon does not count among rejections. The reason goes to the thread (event `abandoned`: `reason`, `note`, `from`, `failure_detail`). Refused while the publication is uncertain (409 `post.publication_uncertain`: confirm it is not online first). Published by hand is not an abandon: use `human-publication`. Replayable: an abandoned variant returns `replayed: true`.\n\n**Access**: Capability `post_review` in the organisation of the path (person: by roles). Not open to instance keys (403 `key.session_required`).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "variantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "no_longer_relevant",
+                      "network_unavailable",
+                      "other"
+                    ],
+                    "description": "`no_longer_relevant`: the topic is outdated. `network_unavailable`: the network or the account cannot publish. `other`: say why in `note`. Published by hand is not a reason: declare it with `human-publication`."
+                  },
+                  "note": {
+                    "description": "Free text, required with `other`.",
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "reason": "no_longer_relevant",
+                "note": "Sujet dépassé après le 20/12"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantAbandoned"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Codes: `validation.invalid_input`, `idempotency.key_required`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "validation.invalid_input.fr": {
+                    "summary": "validation.invalid_input (fr)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Données invalides : vérifiez les champs signalés."
+                      }
+                    }
+                  },
+                  "validation.invalid_input.en": {
+                    "summary": "validation.invalid_input (en)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Invalid data: check the listed fields."
+                      }
+                    }
+                  },
+                  "validation.invalid_input.es": {
+                    "summary": "validation.invalid_input (es)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Datos no válidos: revise los campos indicados."
+                      }
+                    }
+                  },
+                  "validation.invalid_input.pt": {
+                    "summary": "validation.invalid_input (pt)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Dados inválidos: verifique os campos assinalados."
+                      }
+                    }
+                  },
+                  "validation.invalid_input.it": {
+                    "summary": "validation.invalid_input (it)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Dati non validi: verifichi i campi segnalati."
+                      }
+                    }
+                  },
+                  "validation.invalid_input.de": {
+                    "summary": "validation.invalid_input (de)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Ungültige Daten: Prüfen Sie die aufgeführten Felder."
+                      }
+                    }
+                  },
+                  "validation.invalid_input.nl": {
+                    "summary": "validation.invalid_input (nl)",
+                    "value": {
+                      "error": {
+                        "code": "validation.invalid_input",
+                        "message": "Ongeldige gegevens: controleer de gemarkeerde velden."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. Codes: `auth.missing_token`, `auth.invalid_token`, `auth.key_revoked`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "auth.missing_token.fr": {
+                    "summary": "auth.missing_token (fr)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Jeton d'accès manquant."
+                      }
+                    }
+                  },
+                  "auth.missing_token.en": {
+                    "summary": "auth.missing_token (en)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Missing access token."
+                      }
+                    }
+                  },
+                  "auth.missing_token.es": {
+                    "summary": "auth.missing_token (es)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Falta el token de acceso."
+                      }
+                    }
+                  },
+                  "auth.missing_token.pt": {
+                    "summary": "auth.missing_token (pt)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Falta o token de acesso."
+                      }
+                    }
+                  },
+                  "auth.missing_token.it": {
+                    "summary": "auth.missing_token (it)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Manca il token di accesso."
+                      }
+                    }
+                  },
+                  "auth.missing_token.de": {
+                    "summary": "auth.missing_token (de)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Das Zugriffstoken fehlt."
+                      }
+                    }
+                  },
+                  "auth.missing_token.nl": {
+                    "summary": "auth.missing_token (nl)",
+                    "value": {
+                      "error": {
+                        "code": "auth.missing_token",
+                        "message": "Toegangstoken ontbreekt."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Read-only workspace: no valid subscription for the tree (view and export stay open; subscribe again to reopen). Codes: `billing.read_only`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "billing.read_only.fr": {
+                    "summary": "billing.read_only (fr)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Votre espace est en lecture seule : sans abonnement valide, vous consultez et exportez tout, mais rien ne s'ajoute ni ne se modifie plus. Reprenez un abonnement pour tout rouvrir."
+                      }
+                    }
+                  },
+                  "billing.read_only.en": {
+                    "summary": "billing.read_only (en)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Your workspace is read-only: without a valid subscription, you can view and export everything, but nothing can be added or changed. Subscribe again to reopen everything."
+                      }
+                    }
+                  },
+                  "billing.read_only.es": {
+                    "summary": "billing.read_only (es)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Su espacio está en solo lectura: sin una suscripción válida, puede consultar y exportar todo, pero ya no se puede añadir ni modificar nada. Vuelva a suscribirse para reabrirlo todo."
+                      }
+                    }
+                  },
+                  "billing.read_only.pt": {
+                    "summary": "billing.read_only (pt)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "O seu espaço está só em leitura: sem subscrição válida, pode consultar e exportar tudo, mas nada mais se acrescenta nem se altera. Retome uma subscrição para reabrir tudo."
+                      }
+                    }
+                  },
+                  "billing.read_only.it": {
+                    "summary": "billing.read_only (it)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Il suo spazio è in sola lettura: senza un abbonamento valido può consultare ed esportare tutto, ma non si aggiunge né si modifica più nulla. Riattivi un abbonamento per riaprire tutto."
+                      }
+                    }
+                  },
+                  "billing.read_only.de": {
+                    "summary": "billing.read_only (de)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Ihr Bereich ist schreibgeschützt: Ohne gültiges Abonnement können Sie alles ansehen und exportieren, aber nichts hinzufügen oder ändern. Schließen Sie erneut ein Abonnement ab, um alles wieder freizuschalten."
+                      }
+                    }
+                  },
+                  "billing.read_only.nl": {
+                    "summary": "billing.read_only (nl)",
+                    "value": {
+                      "error": {
+                        "code": "billing.read_only",
+                        "message": "Je omgeving staat op alleen lezen: zonder geldig abonnement kun je alles bekijken en exporteren, maar er komt niets meer bij en er verandert niets meer. Neem opnieuw een abonnement om alles weer te openen."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Codes: `key.session_required`, `org.forbidden_role`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "key.session_required.fr": {
+                    "summary": "key.session_required (fr)",
+                    "value": {
+                      "error": {
+                        "code": "key.session_required",
+                        "message": "Réservé à une personne connectée : une clé d'instance d'IA ne gère ni les personnes ni les clés."
+                      }
+                    }
+                  },
+                  "key.session_required.en": {
+                    "summary": "key.session_required (en)",
+                    "value": {
+                      "error": {
+                        "code": "key.session_required",
+                        "message": "Reserved to a signed-in person: an AI instance key manages neither people nor keys."
+                      }
+                    }
+                  },
+                  "key.session_required.es": {
+                    "summary": "key.session_required (es)",
+                    "value": {
+                      "error": {
+                        "code": "key.session_required",
+                        "message": "Reservado a una persona conectada: una clave de instancia de IA no gestiona ni personas ni claves."
+                      }
+                    }
+                  },
+                  "key.session_required.pt": {
+                    "summary": "key.session_required (pt)",
+                    "value": {
+                      "error": {
+                        "code": "key.session_required",
+                        "message": "Reservado a uma pessoa com sessão iniciada: uma chave de instância de IA não gere nem pessoas nem chaves."
+                      }
+                    }
+                  },
+                  "key.session_required.it": {
+                    "summary": "key.session_required (it)",
+                    "value": {
+                      "error": {
+                        "code": "key.session_required",
+                        "message": "Riservato a una persona che ha effettuato l'accesso: una chiave di istanza di IA non gestisce né persone né chiavi."
+                      }
+                    }
+                  },
+                  "key.session_required.de": {
+                    "summary": "key.session_required (de)",
+                    "value": {
+                      "error": {
+                        "code": "key.session_required",
+                        "message": "Einer angemeldeten Person vorbehalten: Der Schlüssel einer KI-Instanz verwaltet weder Personen noch Schlüssel."
+                      }
+                    }
+                  },
+                  "key.session_required.nl": {
+                    "summary": "key.session_required (nl)",
+                    "value": {
+                      "error": {
+                        "code": "key.session_required",
+                        "message": "Voorbehouden aan een ingelogde persoon: een sleutel van een AI-instantie beheert geen personen en geen sleutels."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or not yours: another client's resource is always 404, never 403). Codes: `org.not_found`, `post.not_found`, `post.variant_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "org.not_found.fr": {
+                    "summary": "org.not_found (fr)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organisation introuvable."
+                      }
+                    }
+                  },
+                  "org.not_found.en": {
+                    "summary": "org.not_found (en)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organisation not found."
+                      }
+                    }
+                  },
+                  "org.not_found.es": {
+                    "summary": "org.not_found (es)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organización no encontrada."
+                      }
+                    }
+                  },
+                  "org.not_found.pt": {
+                    "summary": "org.not_found (pt)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organização não encontrada."
+                      }
+                    }
+                  },
+                  "org.not_found.it": {
+                    "summary": "org.not_found (it)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organizzazione non trovata."
+                      }
+                    }
+                  },
+                  "org.not_found.de": {
+                    "summary": "org.not_found (de)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organisation nicht gefunden."
+                      }
+                    }
+                  },
+                  "org.not_found.nl": {
+                    "summary": "org.not_found (nl)",
+                    "value": {
+                      "error": {
+                        "code": "org.not_found",
+                        "message": "Organisatie niet gevonden."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `idempotency.in_progress`, `post.not_abandonable`, `post.variant_final`, `post.publication_uncertain`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -204441,7 +205320,8 @@
               "scheduled",
               "published",
               "failed",
-              "rejected"
+              "rejected",
+              "abandoned"
             ]
           },
           "version": {
@@ -204962,7 +205842,8 @@
                 "scheduled",
                 "published",
                 "failed",
-                "rejected"
+                "rejected",
+                "abandoned"
               ]
             },
             "additionalProperties": {
@@ -205206,7 +206087,8 @@
                   "hold_set",
                   "hold_lifted",
                   "not_online_confirmed",
-                  "stale_previews_confirmed"
+                  "stale_previews_confirmed",
+                  "abandoned"
                 ]
               },
               {
@@ -205345,7 +206227,8 @@
                   "hold_set",
                   "hold_lifted",
                   "not_online_confirmed",
-                  "stale_previews_confirmed"
+                  "stale_previews_confirmed",
+                  "abandoned"
                 ]
               },
               {
@@ -205590,7 +206473,8 @@
                 "scheduled",
                 "published",
                 "failed",
-                "rejected"
+                "rejected",
+                "abandoned"
               ]
             },
             "additionalProperties": {
@@ -205860,7 +206744,8 @@
                 "scheduled",
                 "published",
                 "failed",
-                "rejected"
+                "rejected",
+                "abandoned"
               ]
             },
             "additionalProperties": {
@@ -206185,7 +207070,8 @@
                       "scheduled",
                       "published",
                       "failed",
-                      "rejected"
+                      "rejected",
+                      "abandoned"
                     ]
                   },
                   "additionalProperties": {
@@ -206248,7 +207134,8 @@
                           "scheduled",
                           "published",
                           "failed",
-                          "rejected"
+                          "rejected",
+                          "abandoned"
                         ]
                       },
                       "version": {
@@ -206868,7 +207755,8 @@
                     "scheduled",
                     "published",
                     "failed",
-                    "rejected"
+                    "rejected",
+                    "abandoned"
                   ]
                 },
                 "format": {
@@ -207982,6 +208870,21 @@
         ]
       },
       "HumanPublication": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "$ref": "#/components/schemas/Variant"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "variant",
+          "replayed"
+        ]
+      },
+      "VariantAbandoned": {
         "type": "object",
         "properties": {
           "variant": {
@@ -209465,7 +210368,8 @@
                     "scheduled",
                     "published",
                     "failed",
-                    "rejected"
+                    "rejected",
+                    "abandoned"
                   ]
                 },
                 "current_scheduled_at": {
@@ -209546,7 +210450,8 @@
                     "scheduled",
                     "published",
                     "failed",
-                    "rejected"
+                    "rejected",
+                    "abandoned"
                   ]
                 }
               },

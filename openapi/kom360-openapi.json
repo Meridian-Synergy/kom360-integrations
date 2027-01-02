@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Kom360 API",
-    "version": "1.37.2",
+    "version": "1.38.0",
     "description": "Kom360 public API. The same service serves the App (`https://app.kom360.com/api`), integrations (`https://api.kom360.com`) and AI agents over MCP (`https://mcp.kom360.com`): quotas, schedules, exclusions, circuit breaker and idempotency are enforced in one place.\n\n## Authentication\n\nA signed-in person (`session`: Supabase access token), or an AI instance key (`instanceKey`: `Bearer k360_...`, created by an owner in the App). A key opens its own organisation only, within its rights: `read`, `gestures`, `posts`, `admin`. Each operation open to keys names the right it needs in `x-kom360-key-right`; routes about people (profile, terms, members, invitations, notifications) and about keys themselves are for persons only.\n\n## Agent loop without MCP\n\nThe `Agent loop` operations (`/v1/agent/...`) are the MCP tools, one route each, for an instance key only (n8n, Make, Zapier, scripts): same input, rights, read-only lock and outcome as the tool named in `x-kom360-mcp-tool`. A reasoned refusal (quota, outside the schedule, waiting for a person) is a normal outcome: HTTP 200 with `{ \"granted\": false, \"refused\": true, \"code\", \"message\", ... }`.\n\n## Conventions\n\n- JSON in and out; dates ISO 8601 in UTC; identifiers are uuid.\n- Errors: always `{ \"error\": { \"code\", \"message\", \"details\"? } }`. `code` is stable (English), `message` follows `Accept-Language` (fr by default, en, es).\n- Every write under `/v1` (`POST`, `PUT`, `PATCH`, `DELETE`) requires `Idempotency-Key` (1 to 200 characters, one uuid per user gesture). Same key and same request: the original response is replayed with `Idempotent-Replayed: true`. Memory: 24 h.\n- Another client's resource: always **404**, never 403. 403 = the caller can access the organisation but lacks the capability.\n- Lists: `limit` (50 by default, 500 at most) and `offset`; responses carry `total`, `limit`, `offset`.\n- Input schemas are strict: an unknown field is refused (400 `validation.invalid_input`, field named in `details.fields`).\n\n## Versioning\n\n`/v1` only grows: new routes, new optional input fields, new response fields, new error codes. Clients must ignore unknown response fields. Nothing is renamed or removed in place.\n\nA breaking change ships under `/v2`. The old route then answers with the `Deprecation` header (RFC 9745, the date it was deprecated) and the `Sunset` header (RFC 8594, the date it stops), announced at least 6 months ahead, with a `Link: <...>; rel=\"successor-version\"` to its replacement.",
     "contact": {
       "name": "Kom360",
@@ -45273,6 +45273,31 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "service_hours": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "start": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "end": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          }
+                        },
+                        "required": [
+                          "start",
+                          "end"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -45745,7 +45770,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable. Codes: `idempotency.key_reused`.",
+            "description": "Unprocessable. Codes: `idempotency.key_reused`, `runner.integration_not_agent`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -211154,6 +211179,29 @@
             ],
             "description": "Lot of 13/12 (F): interval of the installed timer, declared by the agent (declare_instance.timer_minutes)."
           },
+          "service_hours": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string"
+                  },
+                  "end": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Service hours of the instance (HH:MM, local time of the organisation; an end before the start crosses midnight), set by a person. Outside them its timer is never silent; null: expected at any time."
+          },
           "timer_silent": {
             "type": "boolean",
             "description": "Lot of 13/12 (F), fixed 16/12: no get_tasks_due call for 60 minutes (since creation if never) while an active task given to this instance had a due or late occurrence during that time; or a task given to any instance did, the instance takes such tasks (declared timer or an earlier call) and no agent of the organisation called get_tasks_due meanwhile. Always false for an integration."
@@ -211179,6 +211227,7 @@
           "created_at",
           "last_tasks_due_at",
           "timer_minutes",
+          "service_hours",
           "timer_silent"
         ]
       },
@@ -211367,6 +211416,29 @@
             ],
             "description": "Lot of 13/12 (F): interval of the installed timer, declared by the agent (declare_instance.timer_minutes)."
           },
+          "service_hours": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string"
+                  },
+                  "end": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Service hours of the instance (HH:MM, local time of the organisation; an end before the start crosses midnight), set by a person. Outside them its timer is never silent; null: expected at any time."
+          },
           "timer_silent": {
             "type": "boolean",
             "description": "Lot of 13/12 (F), fixed 16/12: no get_tasks_due call for 60 minutes (since creation if never) while an active task given to this instance had a due or late occurrence during that time; or a task given to any instance did, the instance takes such tasks (declared timer or an earlier call) and no agent of the organisation called get_tasks_due meanwhile. Always false for an integration."
@@ -211425,6 +211497,7 @@
           "created_at",
           "last_tasks_due_at",
           "timer_minutes",
+          "service_hours",
           "timer_silent",
           "changed",
           "second_factor",
@@ -211882,6 +211955,29 @@
                   ],
                   "description": "Lot of 13/12 (F): interval of the installed timer, declared by the agent (declare_instance.timer_minutes)."
                 },
+                "service_hours": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "string"
+                        },
+                        "end": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "start",
+                        "end"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Service hours of the instance (HH:MM, local time of the organisation; an end before the start crosses midnight), set by a person. Outside them its timer is never silent; null: expected at any time."
+                },
                 "timer_silent": {
                   "type": "boolean",
                   "description": "Lot of 13/12 (F), fixed 16/12: no get_tasks_due call for 60 minutes (since creation if never) while an active task given to this instance had a due or late occurrence during that time; or a task given to any instance did, the instance takes such tasks (declared timer or an earlier call) and no agent of the organisation called get_tasks_due meanwhile. Always false for an integration."
@@ -211913,6 +212009,7 @@
                 "created_at",
                 "last_tasks_due_at",
                 "timer_minutes",
+                "service_hours",
                 "timer_silent",
                 "api_key"
               ]
